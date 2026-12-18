@@ -1,0 +1,7 @@
+# Python 3.9 or newer. Tested on macOS 27 (Apple M2) with Python 3.9.6.
+# torch 2.7 is the newest version coremltools 9.0 is tested with; keep them in step.
+torch==2.7.0
+torchvision==0.22.0
+coremltools==9.0
+numpy==2.0.2
+pillow==11.3.0

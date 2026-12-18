@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Downloaded dataset (about 920 MB) and training output; both can be recreated
+data/
+runs/
+
+# macOS
+.DS_Store
