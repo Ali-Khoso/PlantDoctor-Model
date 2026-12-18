@@ -34,7 +34,7 @@ def build_model(num_classes: int = config.NUM_CLASSES, pretrained: bool = True) 
 
 
 class ProbabilityModel(nn.Module):
-    """What ships: 0–1 pixels in, calibrated class probabilities out."""
+    """What ships: 0–1 pixels in, class probabilities out."""
 
     def __init__(self, model: nn.Module, temperature: float = 1.0) -> None:
         super().__init__()

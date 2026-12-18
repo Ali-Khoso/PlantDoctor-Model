@@ -1,13 +1,13 @@
-"""Evaluates the trained model on the leak-free test split and calibrates its confidence.
+"""Evaluates the trained model on the leak-free test split and measures its confidence.
 
     .venv/bin/python scripts/evaluate.py [--name mobilenetv3]
 
-1. Fits a temperature on the validation split, so a 0.60 confidence means about 60% right.
+1. Fits a temperature on the validation split. Reported only: the app gets config.SHIPPED_TEMPERATURE.
 2. Reports test accuracy, per-class scores, the most common mix-ups and calibration.
 3. Shows how the app's "Not sure" rule (below 60%) behaves.
 4. Stress-tests a sample of test images under phone-like conditions.
 
-Writes runs/<name>/calibration.json (read by the export) and reports/evaluation.md, metrics.json,
+Writes runs/<name>/calibration.json and reports/evaluation.md, metrics.json,
 confusion_matrix.csv.
 """
 
@@ -63,8 +63,10 @@ PERTURBATIONS = {
 
 
 class Perturbed(Dataset):
-    def __init__(self, base: LeafDataset, perturb) -> None:
-        self.base, self.perturb, self.transform = base, perturb, eval_transform()
+    """Takes the perturbation's name, because data-loader workers cannot receive a lambda."""
+
+    def __init__(self, base: LeafDataset, name: str) -> None:
+        self.base, self.name, self.transform = base, name, eval_transform()
 
     def __len__(self) -> int:
         return len(self.base)
@@ -72,7 +74,7 @@ class Perturbed(Dataset):
     def __getitem__(self, i: int):
         path, target = self.base.items[i]
         with PILImage.open(path) as image:
-            return self.transform(self.perturb(image.convert("RGB"))), target
+            return self.transform(PERTURBATIONS[self.name](image.convert("RGB"))), target
 
 
 @torch.no_grad()
@@ -113,8 +115,8 @@ def main() -> None:
     subset = LeafDataset([], labels, config.DATASET_DIR, eval_transform())
     subset.items = [test.items[i] for i in sample]
     stress = {"Original (same sample)": float((calibrated[sample].argmax(1) == test_targets[sample]).mean())}
-    for name, perturb in PERTURBATIONS.items():
-        logits, targets = predict(model, Perturbed(subset, perturb), device)
+    for name in PERTURBATIONS:
+        logits, targets = predict(model, Perturbed(subset, name), device)
         stress[name] = float((logits.argmax(1) == targets).mean())
         print(f"{name}: {stress[name]:.3f}", flush=True)
 
@@ -132,7 +134,8 @@ def main() -> None:
             "nll_before": nll(raw, test_targets),
             "nll_after": nll(calibrated, test_targets),
         },
-        "app_rule": confidence_rule(calibrated, test_targets, config.APP_CONFIDENCE_THRESHOLD),
+        "app_rule": confidence_rule(softmax(test_logits, config.SHIPPED_TEMPERATURE), test_targets,
+                                    config.APP_CONFIDENCE_THRESHOLD),
         "stress_sample": len(sample),
         "stress": stress,
         "per_class": {labels[i]: s for i, s in enumerate(scores)},
@@ -182,8 +185,11 @@ def write_report(m: dict, labels: list[str], cm: np.ndarray) -> None:
         "",
         "## Confidence calibration",
         "",
-        f"Temperature scaling, fitted on validation: **T = {m['temperature']:.2f}**. It changes how sure the",
-        "model sounds, not which class it picks. The export bakes it into the Core ML file.",
+        f"Temperature scaling fitted on validation gives T = {m['temperature']:.2f}. It changes how sure the model",
+        f"sounds, not which class it picks. **It is not shipped; the app gets T = {config.SHIPPED_TEMPERATURE:.1f} (\"Before\").** Lab photos are",
+        "easy, so the fitted value makes the model more confident, also where it is wrong. With busy",
+        "backgrounds that hides most mistakes from the \"Not sure\" rule (see `backgrounds.md`). The cost is that",
+        "the app sounds less sure than it could on clean photos.",
         "",
         "| | Before | After |",
         "|---|---:|---:|",

@@ -32,3 +32,7 @@ MODEL_NAME = "PlantDiseaseClassifier"
 MODEL_VERSION = "1.0.0"
 # The app shows "Not sure" below this confidence (ScanStatus.minimumConfidence).
 APP_CONFIDENCE_THRESHOLD = 0.60
+# Temperature baked into the exported model. The value fitted on lab photos (about 0.5) makes the
+# model more confident, so on busy backgrounds the "Not sure" rule misses most mistakes. 1.0 keeps
+# it cautious. See reports/backgrounds.md.
+SHIPPED_TEMPERATURE = 1.0
