@@ -1,6 +1,6 @@
 # Plant Doctor Model
 
-Trains the leaf disease classifier used by the [Plant Doctor iOS app](../PlantDoctor) and exports it
+Trains the leaf disease classifier used by the [Plant Doctor iOS app](https://github.com/Ali-Khoso/PlantDoctor) and exports it
 to Core ML. This is project 2 of 3 in the Plant Doctor portfolio:
 
 1. **Plant Doctor iOS app**: the offline iPhone app.
