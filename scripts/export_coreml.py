@@ -2,8 +2,8 @@
 
     .venv/bin/python scripts/export_coreml.py [--name mobilenetv3]
 
-Needs runs/<name>/best.pt and calibration.json (from evaluate.py). Writes handoff/:
-    PlantDiseaseClassifier.mlpackage   image in, class label + calibrated probabilities out
+Needs runs/<name>/best.pt. Writes handoff/:
+    PlantDiseaseClassifier.mlpackage   image in, class label + probabilities out
     labels.json                        the model's class order
     SampleImages/reference_01-10.jpg   test images and expected.json, for the app's reference test
     MODEL_NOTE.md                      input size, normalization, version
@@ -61,10 +61,10 @@ def convert(model: torch.nn.Module, labels: list[str], temperature: float, check
     mlmodel.license = LICENSE
     mlmodel.version = config.MODEL_VERSION
     mlmodel.short_description = (f"Plant leaf disease classifier: {len(labels)} PlantVillage classes across 14 crops. "
-                                 "MobileNetV3-Large fine-tuned from ImageNet, calibrated with temperature scaling.")
+                                 "MobileNetV3-Large fine-tuned from ImageNet.")
     mlmodel.input_description["image"] = f"Photo of one leaf, RGB. Vision scales it to {config.IMAGE_SIZE} x {config.IMAGE_SIZE} (use center crop)."
     mlmodel.output_description["classLabel"] = "Most likely class, for example Tomato___Late_blight"
-    mlmodel.output_description[PROBS] = "Calibrated probability for every class (they add up to 1)"
+    mlmodel.output_description[PROBS] = "Probability for every class (they add up to 1)"
     mlmodel.user_defined_metadata.update({
         "input_size": str(config.IMAGE_SIZE),
         "input_preprocessing": "RGB 0-255, scaled to 0-1; ImageNet mean/std normalization inside the model",
@@ -97,7 +97,7 @@ def main() -> None:
     run_dir = config.RUNS_DIR / args.name
     model, checkpoint = load_checkpoint(run_dir / "best.pt", "cpu")
     labels = checkpoint["labels"]
-    temperature = json.loads((run_dir / "calibration.json").read_text())["temperature"]
+    temperature = config.SHIPPED_TEMPERATURE
 
     out = config.HANDOFF_DIR
     package = out / f"{config.MODEL_NAME}.mlpackage"
@@ -187,12 +187,12 @@ The note promised in Section 13 of the app spec.
 | Input | `image`: RGB, {config.IMAGE_SIZE} x {config.IMAGE_SIZE}. Vision scales the photo; use `.centerCrop` |
 | Normalization | Inside the model. Pass plain 0–255 RGB, do no extra scaling |
 | Outputs | `classLabel` (string) and `{PROBS}` (probability per class, adds up to 1) |
-| Calibration | Temperature {parity['temperature']:.2f} is applied inside the model, so 60% confidence means roughly 60% right on test data |
+| Confidence | Deliberately cautious (temperature {parity['temperature']:.1f}): it understates accuracy on clean photos so that "Not sure" catches more mistakes on messy ones. See `reports/backgrounds.md` |
 | Classes | {len(labels)}, order in `labels.json` (identical to the app's) |
 
 Check results: on {parity['images']:,} test images, PyTorch and Core ML agree on the top class
 {100 * parity['top1_agreement']:.1f}% of the time, and probabilities differ by at most {parity['max_prob_diff']:.4f}.
-Accuracy and calibration are in `reports/evaluation.md`.
+Accuracy is in `reports/evaluation.md`.
 
 **Limitation:** trained on lab photos (one leaf, plain background). Accuracy on field photos will be
 lower, so keep the app's "Not sure" rule and disclaimer.

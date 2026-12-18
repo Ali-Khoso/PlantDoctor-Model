@@ -16,8 +16,33 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 scripts/download_data.sh                      # PlantVillage color images, about 920 MB
 .venv/bin/python scripts/prepare_data.py      # leak-free splits + reports/data_report.md
+.venv/bin/python scripts/train.py             # about 85 minutes on an M2; --resume continues a stopped run
+.venv/bin/python scripts/evaluate.py          # reports/evaluation.md, about 6 minutes
+.venv/bin/python scripts/export_coreml.py     # handoff/ for the app
 .venv/bin/python -m unittest discover -s tests -t .
 ```
+
+## Results
+
+MobileNetV3-Large, 4.25 M parameters, fine-tuned from ImageNet. Version 1.0.0.
+
+| Check | Result |
+|---|---:|
+| Top-1 accuracy, 10,420 held-out lab photos | **99.73%** |
+| Lowest class recall (corn gray leaf spot) | 94.3% |
+| Accuracy with the leaf pasted over a busy background (artificial) | **about 62%** |
+| Core ML picks the same class as PyTorch, 1,000 photos | 100% |
+| Core ML file size | 8.6 MB |
+
+**The lab score does not carry over to phone photos.** Every PlantVillage photo has one leaf on a plain
+background, and accuracy falls sharply when the background changes. It has not been tested on real field photos.
+
+The app says "Not sure" below 60% confidence. The exported model is kept cautious on purpose (temperature
+1.0, not the fitted 0.51), so that rule catches 60% of mistakes on busy backgrounds instead of 19%.
+Details: [evaluation](reports/evaluation.md), [backgrounds](reports/backgrounds.md), [export](reports/export.md).
+
+The committed run was interrupted after epoch 4 and resumed without its optimizer state, so a fresh run
+will give slightly different weights.
 
 ## Data
 
@@ -44,10 +69,11 @@ scripts/download_data.sh                      # PlantVillage color images, about
 ## Project layout
 
 ```text
-plantdoctor_model/   config (paths, constants), splits, labels
-scripts/             download_data.sh, prepare_data.py
+plantdoctor_model/   config, splits, labels, data, model, metrics
+scripts/             download_data, prepare_data, train, evaluate, stress_backgrounds, export_coreml
 splits/              train.csv, val.csv, test.csv, labels.json
-reports/             data_report.md
+reports/             data, training log, evaluation, backgrounds, export
+handoff/             what the app needs: Core ML model, labels, reference photos, note
 tests/               unittest, no extra dependencies
 ```
 
