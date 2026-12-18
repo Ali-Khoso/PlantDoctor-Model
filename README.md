@@ -22,6 +22,14 @@ scripts/download_data.sh                      # PlantVillage color images, about
 .venv/bin/python -m unittest discover -s tests -t .
 ```
 
+## Try it on a photo
+
+The exported model is in the repo, so this needs no dataset download or training (macOS only):
+
+```bash
+.venv/bin/python scripts/predict.py handoff/SampleImages/reference_01.jpg
+```
+
 ## Results
 
 MobileNetV3-Large, 4.25 M parameters, fine-tuned from ImageNet. Version 1.0.0.
@@ -70,7 +78,7 @@ will give slightly different weights.
 
 ```text
 plantdoctor_model/   config, splits, labels, data, model, metrics
-scripts/             download_data, prepare_data, train, evaluate, stress_backgrounds, export_coreml
+scripts/             download_data, prepare_data, train, evaluate, stress_backgrounds, export_coreml, predict
 splits/              train.csv, val.csv, test.csv, labels.json
 reports/             data, training log, evaluation, backgrounds, export
 handoff/             what the app needs: Core ML model, labels, reference photos, note
