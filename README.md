@@ -7,6 +7,17 @@ to Core ML. This is project 2 of 3 in the Plant Doctor portfolio:
 2. **Plant Doctor Model** (this repo): PlantVillage → PyTorch → `PlantDiseaseClassifier.mlpackage`.
 3. **Roman Urdu plant-care chatbot**: not started.
 
+## Download the project
+
+**Clone it with Git:**
+
+```bash
+git clone https://github.com/Ali-Khoso/PlantDoctor-Model.git
+cd PlantDoctor-Model
+```
+
+**Or download it without Git:** click the green **Code** button at the top of this page, choose **Download ZIP**, extract it and open the `PlantDoctor-Model-main` folder.
+
 ## Quick start
 
 Needs a Mac with Apple Silicon (training uses the GPU through PyTorch MPS), Python 3.9+ and about 2 GB of disk.
